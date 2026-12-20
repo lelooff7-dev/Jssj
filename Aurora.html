@@ -1,0 +1,233 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Aurora</title>
+<meta name="claude:search" content="Aurora é uma assistente virtual em português para conversar. Você escreve uma mensagem e ela responde com energia e motivação, ajudando com rotina, ideias, metas e dúvidas do dia a dia. Visual de chat em tons de verde-água e amarelo, com tema claro e escuro. Também chamada de chatbot ou assistente pessoal.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap">
+<style>
+  /* Layout: coluna única de chat, cabeçalho fixo no topo, campo de mensagem fixo embaixo. */
+  :root{
+    --bg:#f3f7fa; --surface:#ffffff; --ink:#14232b; --muted:#5d727d; --line:#dbe5ea;
+    --accent:#0b8f7e; --sun:#f5a524; --bot:#ffffff; --user:#0b8f7e; --user-ink:#ffffff;
+    --err-bg:#fde8e6; --err-ink:#9a2a20;
+    --font-display:"Outfit","Avenir Next","Segoe UI",system-ui,sans-serif;
+    --font-body:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0e1a20; --surface:#14252d; --ink:#e8f1f4; --muted:#93aab5; --line:#243a45;
+      --accent:#2fc4ae; --sun:#f7b84a; --bot:#1a2f38; --user:#2fc4ae; --user-ink:#06211c;
+      --err-bg:#3a1f1c; --err-ink:#ffb4aa; color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0e1a20; --surface:#14252d; --ink:#e8f1f4; --muted:#93aab5; --line:#243a45;
+    --accent:#2fc4ae; --sun:#f7b84a; --bot:#1a2f38; --user:#2fc4ae; --user-ink:#06211c;
+    --err-bg:#3a1f1c; --err-ink:#ffb4aa; color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:15px;
+    padding-left:max(16px, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, env(safe-area-inset-right, 0px));
+  }
+  .app{max-width:720px; height:100%; margin:0 auto; display:flex; flex-direction:column; min-height:0}
+  header{display:flex; align-items:center; gap:12px; padding:14px 0 12px; border-bottom:1px solid var(--line)}
+  .avatar{width:44px; height:44px; flex:none}
+  .who{min-width:0; flex:1}
+  h1{margin:0; font-family:var(--font-display); font-weight:700; font-size:22px; line-height:1.1; letter-spacing:.01em}
+  .tag{margin:2px 0 0; color:var(--muted); font-size:13px}
+  .ghost{
+    font:inherit; font-size:13px; color:var(--muted); background:transparent; border:1px solid var(--line);
+    border-radius:10px; padding:8px 12px; cursor:pointer
+  }
+  .ghost:hover{color:var(--ink); border-color:var(--accent)}
+  .ghost:focus-visible, .send:focus-visible, .chip:focus-visible, textarea:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  #chat{flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:16px 0}
+  .msg{max-width:86%; padding:10px 14px; border-radius:18px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere}
+  .msg.bot{align-self:flex-start; background:var(--bot); border:1px solid var(--line); border-bottom-left-radius:5px}
+  .msg.user{align-self:flex-end; background:var(--user); color:var(--user-ink); border-bottom-right-radius:5px}
+  .note{align-self:center; max-width:92%; background:var(--err-bg); color:var(--err-ink); border-radius:12px; padding:10px 14px; font-size:13px; display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .note button{font:inherit; font-size:13px; font-weight:600; color:inherit; background:transparent; border:1px solid currentColor; border-radius:8px; padding:4px 10px; cursor:pointer}
+  .dots{display:inline-flex; gap:5px; align-items:center; height:1.5em; vertical-align:middle}
+  .dots i{width:7px; height:7px; border-radius:50%; background:var(--muted); animation:hop 1s infinite ease-in-out}
+  .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+  @keyframes hop{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; padding-bottom:10px}
+  .chip{font:inherit; font-size:13px; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:8px 14px; cursor:pointer}
+  .chip:hover{border-color:var(--accent)}
+  .composer{display:flex; gap:8px; align-items:flex-end; padding:10px 0 12px; border-top:1px solid var(--line)}
+  textarea{
+    flex:1; min-width:0; resize:none; max-height:120px; font:inherit; font-size:16px; line-height:1.4; color:var(--ink);
+    background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:11px 14px
+  }
+  .send{
+    flex:none; font-family:var(--font-display); font-weight:600; font-size:15px; color:var(--user-ink); background:var(--accent);
+    border:0; border-radius:14px; padding:12px 18px; cursor:pointer; min-height:44px
+  }
+  .send[disabled]{opacity:.5; cursor:default}
+  @media (prefers-reduced-motion: reduce){ .dots i{animation:none} #chat{scroll-behavior:auto} }
+</style>
+
+<div class="app">
+  <header>
+    <svg class="avatar" viewBox="0 0 44 44" aria-hidden="true">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f5a524"/><stop offset="1" stop-color="#0b8f7e"/>
+        </linearGradient>
+      </defs>
+      <circle cx="22" cy="22" r="22" fill="url(#g)"/>
+      <path d="M22 9l3.6 8.1 8.8.8-6.7 5.8 2 8.6L22 27.7l-7.7 4.6 2-8.6-6.7-5.8 8.8-.8z" fill="#fff"/>
+    </svg>
+    <div class="who">
+      <h1>Aurora</h1>
+      <p class="tag">Sua parceira de energia e foco</p>
+    </div>
+    <button class="ghost" id="reset" type="button">Nova conversa</button>
+  </header>
+
+  <div id="chat" role="log" aria-live="polite"></div>
+
+  <div class="chips" id="chips">
+    <button class="chip" type="button">Me ajuda a começar o dia com energia</button>
+    <button class="chip" type="button">Quero organizar minha rotina</button>
+    <button class="chip" type="button">Tenho uma ideia e preciso de um empurrão</button>
+  </div>
+
+  <div class="composer">
+    <textarea id="box" rows="1" placeholder="Escreva sua mensagem" aria-label="Mensagem"></textarea>
+    <button class="send" id="send" type="button">Enviar</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var RULES = "Você é a Aurora, uma assistente virtual animada, calorosa e motivadora. Responda sempre em português do Brasil, em tom de conversa, com energia positiva e um toque de bom humor. Seja prática: respostas curtas (em geral até 5 frases), claras e com um próximo passo concreto quando fizer sentido. Comemore as conquistas da pessoa e incentive com sinceridade, sem exagerar nem bajular. Seja honesta quando algo for difícil ou quando você não souber. Não use títulos nem tabelas; use listas curtas só se ajudarem. Use no máximo um emoji por resposta. Se a pessoa parecer estar sofrendo de verdade, acolha com carinho e sugira conversar com alguém de confiança ou com um profissional; no Brasil, o CVV atende 24 horas pelo 188.";
+  var GREETING = "Oi, eu sou a Aurora! Estou aqui para te ajudar e dar aquele empurrão. Por onde você quer começar hoje?";
+  var KEY = "aurora_turns_v1";
+
+  var chat = document.getElementById("chat");
+  var box = document.getElementById("box");
+  var sendBtn = document.getElementById("send");
+  var chips = document.getElementById("chips");
+  var sample = null, busy = false, ctl = null, turns = [];
+
+  function load(){ try { var v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v : []; } catch(e){ return []; } }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(turns.slice(-40))); } catch(e){} }
+
+  function esc(s){ return s.replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function fmt(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,!?]|$)/g,"$1<i>$2</i>"); }
+
+  function bubble(role, text){
+    var d = document.createElement("div");
+    d.className = "msg " + role;
+    if (role === "bot") d.innerHTML = fmt(text); else d.textContent = text;
+    chat.appendChild(d); toEnd(); return d;
+  }
+  function toEnd(){ chat.scrollTop = chat.scrollHeight; }
+
+  function copyFor(code){
+    if (code === "not_granted") return "Sem a sua permissão para usar o Claude, a Aurora não consegue responder. Recarregue a página e permita quando o aviso aparecer.";
+    if (code === "rate_limited") return "Muitas mensagens em pouco tempo, ou o seu limite de uso foi atingido. Tente de novo daqui a pouco.";
+    if (code === "sampling_disabled" || code === "capability_disabled" || code === "not_declared") return "O Claude não está disponível para a sua conta nesta página.";
+    if (code === "session_expired") return "Sua sessão expirou. Entre no Claude de novo e recarregue a página.";
+    return "Não consegui responder agora. Tente de novo.";
+  }
+
+  function lock(on){
+    busy = on;
+    sendBtn.textContent = on ? "Parar" : "Enviar";
+    sendBtn.disabled = false;
+  }
+
+  function note(text, canRetry){
+    var n = document.createElement("div");
+    n.className = "note";
+    var s = document.createElement("span"); s.textContent = text; n.appendChild(s);
+    if (canRetry) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = "Tentar de novo";
+      b.onclick = function(){ n.remove(); ask(); };
+      n.appendChild(b);
+    }
+    chat.appendChild(n); toEnd();
+  }
+
+  function windowed(){
+    var t = turns.slice(-20);
+    while (t.length && t[0].role !== "user") t.shift();
+    return [{role:"user", content:RULES}].concat(t);
+  }
+
+  async function ask(){
+    if (!sample) { note("Esta página só funciona aberta dentro do Claude.", false); return; }
+    lock(true);
+    ctl = new AbortController();
+    var b = document.createElement("div");
+    b.className = "msg bot";
+    b.innerHTML = '<span class="dots" aria-label="Pensando"><i></i><i></i><i></i></span>';
+    chat.appendChild(b); toEnd();
+    try {
+      var r = await sample(windowed(), {
+        cache:false, signal:ctl.signal,
+        onText:function(u){ b.innerHTML = fmt(u.text); toEnd(); }
+      });
+      b.innerHTML = fmt(r.text);
+      turns.push({role:"assistant", content:r.text});
+      save();
+    } catch(e){
+      var partial = e && e.text;
+      if (e && e.code === "cancelled") {
+        if (partial) { turns.push({role:"assistant", content:partial}); save(); b.innerHTML = fmt(partial); }
+        else b.remove();
+      } else {
+        if (partial) b.innerHTML = fmt(partial); else b.remove();
+        var code = e && e.code;
+        note(copyFor(code), code !== "not_granted" && code !== "sampling_disabled" && code !== "capability_disabled" && code !== "not_declared");
+      }
+    } finally {
+      ctl = null; lock(false); toEnd();
+    }
+  }
+
+  function send(text){
+    text = (text || "").trim();
+    if (!text || busy) return;
+    chips.hidden = true;
+    turns.push({role:"user", content:text});
+    save();
+    bubble("user", text);
+    box.value = ""; box.style.height = "auto";
+    ask();
+  }
+
+  sendBtn.onclick = function(){ if (busy) { if (ctl) ctl.abort(); } else send(box.value); };
+  box.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(box.value); }
+  });
+  box.addEventListener("input", function(){
+    box.style.height = "auto";
+    box.style.height = Math.min(box.scrollHeight, 120) + "px";
+  });
+  Array.prototype.forEach.call(chips.querySelectorAll(".chip"), function(c){ c.onclick = function(){ send(c.textContent); }; });
+
+  document.getElementById("reset").onclick = function(){
+    if (ctl) ctl.abort();
+    turns = []; save(); chat.innerHTML = ""; bubble("bot", GREETING); chips.hidden = false; box.focus();
+  };
+
+  turns = load();
+  if (turns.length && turns[turns.length - 1].role === "user") turns.pop();
+  chat.innerHTML = "";
+  bubble("bot", GREETING);
+  turns.forEach(function(t){ bubble(t.role === "user" ? "user" : "bot", t.content); });
+  if (turns.length) chips.hidden = true;
+
+  (async function(){
+    try { sample = window.claude ? await window.claude.use("sample") : null; } catch(e){ sample = null; }
+    if (!sample) note("Esta página só funciona aberta dentro do Claude.", false);
+  })();
+})();
+</script>
+
+</body></html>
